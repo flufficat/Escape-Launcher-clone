@@ -1,5 +1,6 @@
 package com.geecee.escapelauncher.feature.onboarding
 
+import android.content.Intent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,8 @@ import com.geecee.escapelauncher.core.domain.launcher.SetDefaultLauncherUseCase
 import com.geecee.escapelauncher.core.domain.onboarding.GetOnboardingScreenUseCase
 import com.geecee.escapelauncher.core.domain.repository.settings.OnboardingRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
+import com.geecee.escapelauncher.core.navigation.AppNavKey
+import com.geecee.escapelauncher.core.navigation.NavRouter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +27,8 @@ class OnboardingViewModel @Inject constructor(
     getOnboardingScreensUseCase: GetOnboardingScreenUseCase,
     private val getIsDefaultLauncherUseCase: GetIsDefaultLauncherUseCase,
     private val setDefaultLauncherUseCase: SetDefaultLauncherUseCase,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    val navRouter: NavRouter
 ) : ViewModel() {
     val screens = getOnboardingScreensUseCase()
 
@@ -35,7 +39,7 @@ class OnboardingViewModel @Inject constructor(
         _isDefaultLauncher.value = getIsDefaultLauncherUseCase()
     }
 
-    fun getPromptDefaultLauncherIntent(): android.content.Intent {
+    fun getPromptDefaultLauncherIntent(): Intent {
         return setDefaultLauncherUseCase()
     }
 
@@ -51,6 +55,7 @@ class OnboardingViewModel @Inject constructor(
             withContext(NonCancellable) {
                 onboardingRepository.setFirstTime(false)
             }
+            navRouter.navigateTo(AppNavKey.Home, true)
         }
     }
 

@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.geecee.escapelauncher.core.domain.apps.LaunchAppUseCase
 import com.geecee.escapelauncher.core.domain.repository.android.AppsRepository
 import com.geecee.escapelauncher.core.domain.repository.db.ModifiedAppsRepository
+import com.geecee.escapelauncher.core.domain.repository.db.ScreenTimeRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.SearchSettingsRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
 import com.geecee.escapelauncher.core.model.InstalledApp
+import com.geecee.escapelauncher.core.navigation.NavRouter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,7 +24,9 @@ class HiddenAppsViewModel @Inject constructor(
     val appsRepository: AppsRepository,
     private val searchSettingsRepository: SearchSettingsRepository,
     launcherBehaviorRepository: LauncherBehaviorRepository,
-    private val launchAppUseCase: LaunchAppUseCase
+    private val launchAppUseCase: LaunchAppUseCase,
+    val navRouter: NavRouter,
+    private val screenTimeRepository: ScreenTimeRepository,
 ) : ViewModel() {
     val hiddenPackageIds: StateFlow<Set<String>> = modifiedAppsRepository.getHiddenPackageIdsFlow()
         .map { it.toSet() }
@@ -58,4 +62,8 @@ class HiddenAppsViewModel @Inject constructor(
     }
 
     val installedApps = appsRepository.mainUserApps
+
+    fun onAppOpened(packageName: String) {
+        screenTimeRepository.onAppOpened(packageName)
+    }
 }

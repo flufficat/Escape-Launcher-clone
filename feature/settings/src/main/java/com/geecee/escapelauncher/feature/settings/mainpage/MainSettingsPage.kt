@@ -4,14 +4,12 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,8 +36,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.geecee.escapelauncher.feature.settings.SettingsNavKey
 import com.geecee.escapelauncher.core.common.configureStatusBar
+import com.geecee.escapelauncher.core.navigation.AppNavKey
 import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
 import com.geecee.escapelauncher.core.ui.composables.EscapeSubhead
@@ -51,25 +49,20 @@ import com.geecee.escapelauncher.core.ui.composables.SettingsSmallSpacer
 import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
 import com.geecee.escapelauncher.core.ui.composables.SettingsSwitch
 import com.geecee.escapelauncher.feature.settings.weather.WeatherAppPicker
-import com.geecee.escapelauncher.feature.weather.WeatherViewModel
 
 /**
  * Fist page of settings, contains navigation to all the other pages
  *
  * @param goBack When back button is pressed
- * @param showPolicyDialog When the show privacy policy button is pressed
  * @param onNavigate Callback to navigate to a settings sub-page
  *
  * @see Settings
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainSettingsPage(
     goBack: () -> Unit,
-    showPolicyDialog: () -> Unit,
-    onNavigate: (SettingsNavKey) -> Unit,
-    mainSettingsPageViewModel: MainSettingsPageViewModel = hiltViewModel(),
-    weatherViewModel: WeatherViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
+    onNavigate: (AppNavKey) -> Unit,
+    mainSettingsPageViewModel: MainSettingsPageViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -136,14 +129,14 @@ fun MainSettingsPage(
                     label = stringResource(id = R.string.theme),
                     false,
                     isTopOfGroup = true,
-                    onClick = { onNavigate(SettingsNavKey.Theme) })
+                    onClick = { onNavigate(AppNavKey.Settings.Theme) })
             }
 
             item(key = "font") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.choose_font),
                     false,
-                    onClick = { onNavigate(SettingsNavKey.ChooseFont) })
+                    onClick = { onNavigate(AppNavKey.Settings.ChooseFont) })
             }
 
             item(key = "show_status_bar") {
@@ -168,7 +161,7 @@ fun MainSettingsPage(
             }
 
             // Home options
-            item(key = "home_options_subhead") { EscapeSubhead(stringResource(R.string.home_screen_options)) }
+            item(key = "home_options_subhead") { EscapeSubhead(stringResource(R.string.home)) }
 
             item(key = "show_clock") {
                 SettingsSwitch(
@@ -236,9 +229,6 @@ fun MainSettingsPage(
                         isTopOfGroup = true,
                         onCheckedChange = {
                             mainSettingsPageViewModel.setShowWeather(it)
-                            if (it) {
-                                weatherViewModel.forceUpdate()
-                            }
                         })
                 }
 
@@ -248,7 +238,6 @@ fun MainSettingsPage(
                         checked = uiState.useFahrenheit,
                         onCheckedChange = {
                             mainSettingsPageViewModel.setUseFahrenheit(it)
-                            weatherViewModel.forceUpdate()
                         })
                 }
 
@@ -271,7 +260,7 @@ fun MainSettingsPage(
                     false,
                     isTopOfGroup = true,
                     isBottomOfGroup = true,
-                    onClick = { onNavigate(SettingsNavKey.Widget) })
+                    onClick = { onNavigate(AppNavKey.Settings.Widget) })
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -336,12 +325,18 @@ fun MainSettingsPage(
                 )
 
                 SettingsSingleChoiceSegmentedButtons(
-                    label = "",
+                    label = " ",
                     options = homeVerticalOptions,
                     selectedIndex = uiState.homeVAlignment,
                     onSelectedIndexChange = { newIndex ->
                         mainSettingsPageViewModel.setHomeVAlignment(newIndex)
-                    })
+                    },
+                    isBottomOfGroup = true
+                )
+            }
+
+            item(key = "alignments_spacer") {
+                SettingsSmallSpacer()
             }
 
             item(key = "apps_alignment") {
@@ -358,6 +353,7 @@ fun MainSettingsPage(
                     onSelectedIndexChange = { newIndex ->
                         mainSettingsPageViewModel.setAppsAlignment(newIndex)
                     },
+                    isTopOfGroup = true,
                     isBottomOfGroup = true
                 )
             }
@@ -431,7 +427,7 @@ fun MainSettingsPage(
                     diagonalArrow = false,
                     isTopOfGroup = true,
                     onClick = {
-                        onNavigate(SettingsNavKey.BulkFavouriteApps)
+                        onNavigate(AppNavKey.Settings.BulkFavouriteApps)
                     })
             }
 
@@ -439,7 +435,7 @@ fun MainSettingsPage(
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.manage_hidden_apps),
                     false,
-                    onClick = { onNavigate(SettingsNavKey.HiddenApps) })
+                    onClick = { onNavigate(AppNavKey.Settings.HiddenApps) })
             }
 
             item(key = "manage_open_challenges") {
@@ -447,7 +443,7 @@ fun MainSettingsPage(
                     label = stringResource(id = R.string.manage_open_challenges),
                     false,
                     isBottomOfGroup = true,
-                    onClick = { onNavigate(SettingsNavKey.OpenChallenges) })
+                    onClick = { onNavigate(AppNavKey.Settings.OpenChallenges) })
             }
 
             //Other
@@ -480,7 +476,7 @@ fun MainSettingsPage(
                     label = stringResource(R.string.font_licences),
                     diagonalArrow = false,
                     isBottomOfGroup = mainSettingsPageViewModel.appConfiguration.isFoss,
-                    onClick = { onNavigate(SettingsNavKey.FontLicences) })
+                    onClick = { onNavigate(AppNavKey.Settings.FontLicences) })
             }
 
             if (!mainSettingsPageViewModel.appConfiguration.isFoss) {
@@ -489,7 +485,7 @@ fun MainSettingsPage(
                         label = stringResource(id = R.string.read_privacy_policy),
                         false,
                         isBottomOfGroup = true,
-                        onClick = { showPolicyDialog() })
+                        onClick = { onNavigate(AppNavKey.Settings.PrivacyPolicy) })
                 }
             }
 
@@ -509,7 +505,7 @@ fun MainSettingsPage(
                     icon = painterResource(R.drawable.outlineicon),
                     sponsorButtonText = stringResource(R.string.sponsor),
                     onBackgroundClick = {
-                        onNavigate(SettingsNavKey.DevOptions)
+                        onNavigate(AppNavKey.Settings.DevOptions)
                     })
             }
 

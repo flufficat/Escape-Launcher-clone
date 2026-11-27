@@ -45,4 +45,16 @@ class AppearanceRepositoryImpl @Inject constructor(
     override suspend fun setBlackBackground(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.BLACK_BACKGROUND] = enabled }
     }
+    override suspend fun setBackgroundMode(showWallpaper: Boolean, blackBackground: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOW_WALLPAPER] = showWallpaper
+            preferences[PreferencesKeys.BLACK_BACKGROUND] = blackBackground
+        }
+    }
+    override val nightMode: Flow<Int> = dataStore.data.map { it[PreferencesKeys.NIGHT_MODE] ?: DefaultSettings.NIGHT_MODE }
+    override suspend fun setNightMode(nightMode: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.NIGHT_MODE] = nightMode
+        }
+    }
 }

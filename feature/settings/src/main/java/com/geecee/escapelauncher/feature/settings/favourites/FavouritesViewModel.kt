@@ -1,4 +1,4 @@
-package com.geecee.escapelauncher.feature.settings
+package com.geecee.escapelauncher.feature.settings.favourites
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -6,6 +6,7 @@ import com.geecee.escapelauncher.core.domain.apps.GetFavoriteAppsUseCase
 import com.geecee.escapelauncher.core.domain.repository.android.AppsRepository
 import com.geecee.escapelauncher.core.domain.repository.db.ModifiedAppsRepository
 import com.geecee.escapelauncher.core.model.InstalledApp
+import com.geecee.escapelauncher.core.navigation.NavRouter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,11 +14,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
+class FavouritesViewModel @Inject constructor(
     appsRepository: AppsRepository,
-    val modifiedAppsRepository: ModifiedAppsRepository,
-    getFavoriteAppsUseCase: GetFavoriteAppsUseCase
-) : ViewModel() {
+    getFavoriteAppsUseCase: GetFavoriteAppsUseCase,
+    val navRouter: NavRouter,
+    val modifiedAppsRepository: ModifiedAppsRepository
+): ViewModel() {
     val installedApps = appsRepository.mainUserApps
 
     val favoriteApps: StateFlow<List<InstalledApp>> = getFavoriteAppsUseCase()
