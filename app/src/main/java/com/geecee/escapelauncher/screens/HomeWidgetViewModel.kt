@@ -6,8 +6,8 @@ import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepos
 import com.geecee.escapelauncher.core.domain.repository.settings.WidgetSettingsRepository
 import com.geecee.escapelauncher.feature.newwidgets.WidgetHostManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.map
 import jakarta.inject.Inject
+import kotlinx.coroutines.flow.map
 
 @HiltViewModel
 class HomeWidgetViewModel @Inject constructor(
@@ -15,10 +15,7 @@ class HomeWidgetViewModel @Inject constructor(
     appearanceRepository: AppearanceRepository,
     val widgetHostManager: WidgetHostManager
 ) : ViewModel() {
-    val widgetOffset = widgetSettingsRepository.widgetOffset
-    val widgetHeight = widgetSettingsRepository.widgetHeight
-    val widgetWidth = widgetSettingsRepository.widgetWidth
-    val widgetId = widgetSettingsRepository.widgetId
+    val widgets = widgetSettingsRepository.widgets
 
     val homeAlignment = appearanceRepository.homeAlignment.map { alignment ->
         when (alignment) {

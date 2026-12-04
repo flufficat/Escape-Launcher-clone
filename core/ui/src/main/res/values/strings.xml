@@ -67,7 +67,13 @@
     <string name="bottom">Bottom</string>
     <string name="search_box">Search box</string>
     <string name="widget">Widget</string>
+    <string name="widgets">Widgets</string>
+    <string name="add_widget">Add Widget</string>
     <string name="remove_widget">Remove Widget</string>
+    <string name="no_widgets_added">No widgets added yet. Tap Add Widget to place one on your home screen.</string>
+    <string name="move_widget_up">Move widget up</string>
+    <string name="move_widget_down">Move widget down</string>
+    <string name="widget_fallback_name">Widget %1$d</string>
     <string name="alignments">Alignments</string>
     <string name="choose_font">Choose Font</string>
     <string name="select_widget">Select Widget</string>

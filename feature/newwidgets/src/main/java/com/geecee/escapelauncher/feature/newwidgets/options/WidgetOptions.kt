@@ -1,41 +1,37 @@
 package com.geecee.escapelauncher.feature.newwidgets.options
 
-import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import com.geecee.escapelauncher.core.common.DefaultSettings
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
 import com.geecee.escapelauncher.core.ui.composables.SettingsButton
-import com.geecee.escapelauncher.core.ui.composables.SettingsSlider
+import com.geecee.escapelauncher.core.ui.composables.SettingsSmallSpacer
 import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
-import com.geecee.escapelauncher.feature.newwidgets.picker.CustomWidgetPicker
 import com.geecee.escapelauncher.feature.newwidgets.WidgetAddFlow
-import com.geecee.escapelauncher.feature.newwidgets.WidgetRenderer
-import com.geecee.escapelauncher.core.ui.R
+import com.geecee.escapelauncher.feature.newwidgets.picker.CustomWidgetPicker
 
 /**
- * Widget Setup screen
+ * Widget Setup screen supporting multiple placed widgets.
  *
  * @param onBackClick When back button is pressed
  */
@@ -45,24 +41,26 @@ fun WidgetOptions(
     modifier: Modifier = Modifier,
     viewModel: WidgetOptionsViewModel = hiltViewModel()
 ) {
-    var showCustomPicker by remember { mutableStateOf(false) }
-    var selectedProviderInfo by remember { mutableStateOf<AppWidgetProviderInfo?>(null) } // This is the data for the widget, it tells the launcher which actual widget were working with
+    var showCustomPicker by rememberSaveable { mutableStateOf(false) }
+    var selectedProviderInfo by remember { mutableStateOf<AppWidgetProviderInfo?>(null) }
+    var expandedWidgetId by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    val widgetOffset by viewModel.widgetOffset.collectAsState(initial = DefaultSettings.WIDGET_OFFSET)
-    val widgetHeight by viewModel.widgetHeight.collectAsState(initial = DefaultSettings.WIDGET_HEIGHT)
-    val widgetWidth by viewModel.widgetWidth.collectAsState(initial = DefaultSettings.WIDGET_WIDTH)
-    val widgetId by viewModel.widgetId.collectAsState(initial = DefaultSettings.WIDGET_ID)
+    val widgets by viewModel.widgets.collectAsState()
 
-    // Modular Widget Addition Flow
+    LaunchedEffect(widgets) {
+        if (widgets.isNotEmpty() && widgets.none { it.appWidgetId == expandedWidgetId }) {
+            expandedWidgetId = widgets.first().appWidgetId
+        } else if (widgets.isEmpty()) {
+            expandedWidgetId = null
+        }
+    }
+
     selectedProviderInfo?.let { info ->
         WidgetAddFlow(
             providerInfo = info,
             onWidgetConfigured = { newId ->
-                // Delete old widget if it exists and is different
-                if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && widgetId != newId) {
-                    viewModel.widgetHostManager.deleteWidgetId(widgetId)
-                }
-                viewModel.setWidgetId(newId)
+                viewModel.addWidget(newId)
+                expandedWidgetId = newId
                 selectedProviderInfo = null
             },
             onCancel = {
@@ -93,110 +91,57 @@ fun WidgetOptions(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            item(key = "header") { EscapeHeader(onBackClick, stringResource(R.string.widget)) }
-
-            item(key = "remove_widget") {
-                SettingsButton(
-                    label = stringResource(R.string.remove_widget),
-                    isTopOfGroup = true,
-                    onClick = {
-                        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                            viewModel.widgetHostManager.deleteWidgetId(widgetId)
-                            viewModel.setWidgetId(AppWidgetManager.INVALID_APPWIDGET_ID)
-                        }
-                    }
-                )
+            item(key = "header") {
+                EscapeHeader(onBackClick, stringResource(R.string.widgets))
             }
 
-            item(key = "select_widget") {
+            item(key = "add_widget") {
                 SettingsButton(
-                    label = stringResource(R.string.select_widget),
+                    label = stringResource(R.string.add_widget),
+                    isTopOfGroup = true,
                     isBottomOfGroup = true,
                     onClick = { showCustomPicker = true }
                 )
             }
 
-            item(key = "spacer1") { SettingsSpacer() }
+            item(key = "spacer_top") { SettingsSpacer() }
 
-            if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                item(key = "widget_renderer") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        WidgetRenderer(
-                            appWidgetId = widgetId,
-                            widgetHostManager = viewModel.widgetHostManager,
-                            modifier = Modifier
-                                .offset {
-                                    IntOffset(
-                                        (widgetOffset.dp).toPx().toInt(), 0
-                                    )
-                                }
-                                .size(widgetWidth.dp, widgetHeight.dp)
-                        )
+            if (widgets.isEmpty()) {
+                item(key = "empty_widgets") {
+                    EmptyWidgetsNotice()
+                }
+            } else {
+                itemsIndexed(
+                    items = widgets,
+                    key = { _, widget -> widget.appWidgetId }
+                ) { index, widget ->
+                    WidgetOptionCard(
+                        widget = widget,
+                        index = index,
+                        totalCount = widgets.size,
+                        isExpanded = expandedWidgetId == widget.appWidgetId,
+                        widgetHostManager = viewModel.widgetHostManager,
+                        onToggleExpand = {
+                            expandedWidgetId = if (expandedWidgetId == widget.appWidgetId) {
+                                null
+                            } else {
+                                widget.appWidgetId
+                            }
+                        },
+                        onMoveUp = { viewModel.moveWidget(widget.appWidgetId, moveUp = true) },
+                        onMoveDown = { viewModel.moveWidget(widget.appWidgetId, moveUp = false) },
+                        onUpdateWidget = viewModel::updateWidget,
+                        onRemoveWidget = { viewModel.removeWidget(widget.appWidgetId) }
+                    )
+
+                    if (index < widgets.lastIndex) {
+                        SettingsSmallSpacer()
                     }
                 }
-                item(key = "spacer2") { SettingsSpacer() }
             }
 
-            // Offset slider
-            item(key = "offset_slider") {
-                SettingsSlider(
-                    label = stringResource(R.string.offset),
-                    value = widgetOffset,
-                    onValueChange = {
-                        viewModel.setWidgetOffset(it)
-                    },
-                    valueRange = -20f..20f,
-                    steps = 19,
-                    resetButtonContentDescription = stringResource(R.string.reset_to_default),
-                    onReset = {
-                        viewModel.setWidgetOffset(0f)
-                    },
-                    isTopOfGroup = true
-                )
-            }
-
-            // Height slider
-            item(key = "height_slider") {
-                SettingsSlider(
-                    label = stringResource(R.string.height),
-                    value = widgetHeight,
-                    onValueChange = {
-                        viewModel.setWidgetHeight(it)
-                    },
-                    valueRange = 100f..400f,
-                    steps = 9,
-                    resetButtonContentDescription = stringResource(R.string.reset_to_default),
-                    onReset = {
-                        viewModel.setWidgetHeight(125f)
-                    }
-                )
-            }
-
-            // Width slider
-            item(key = "width_slider") {
-                SettingsSlider(
-                    label = stringResource(R.string.width),
-                    value = widgetWidth,
-                    onValueChange = {
-                        viewModel.setWidgetWidth(it)
-                    },
-                    valueRange = 100f..400f,
-                    steps = 9,
-                    resetButtonContentDescription = stringResource(R.string.reset_to_default),
-                    onReset = {
-                        viewModel.setWidgetWidth(250f)
-                    },
-                    isBottomOfGroup = true
-                )
-            }
-
-            item(key = "spacer3") { SettingsSpacer() }
-            item(key = "spacer4") { SettingsSpacer() }
+            item(key = "spacer_bottom_1") { SettingsSpacer() }
+            item(key = "spacer_bottom_2") { SettingsSpacer() }
         }
     }
 }

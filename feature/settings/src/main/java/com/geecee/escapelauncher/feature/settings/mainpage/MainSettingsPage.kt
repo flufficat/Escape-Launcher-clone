@@ -256,7 +256,7 @@ fun MainSettingsPage(
 
             item(key = "widget") {
                 SettingsNavigationItem(
-                    label = stringResource(id = R.string.widget),
+                    label = stringResource(id = R.string.widgets),
                     false,
                     isTopOfGroup = true,
                     isBottomOfGroup = true,

@@ -8,6 +8,8 @@ import com.geecee.escapelauncher.core.data.database.AppDatabase
 import com.geecee.escapelauncher.core.data.database.AppUsageDao
 import com.geecee.escapelauncher.core.data.database.ModifiedAppsDao
 import com.geecee.escapelauncher.core.data.database.ModifiedAppsDatabase
+import com.geecee.escapelauncher.core.data.database.WidgetsDao
+import com.geecee.escapelauncher.core.data.database.WidgetsDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -91,5 +93,22 @@ object DatabaseModule {
     @Provides
     fun provideModifiedAppsDao(database: ModifiedAppsDatabase): ModifiedAppsDao {
         return database.modifiedAppsDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideWidgetsDatabase(
+        @ApplicationContext context: Context
+    ): WidgetsDatabase {
+        return Room.databaseBuilder(
+            context = context,
+            klass = WidgetsDatabase::class.java,
+            "widgets_database"
+        ).build()
+    }
+
+    @Provides
+    fun provideWidgetsDao(database: WidgetsDatabase): WidgetsDao {
+        return database.widgetsDao()
     }
 }

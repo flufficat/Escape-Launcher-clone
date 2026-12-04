@@ -37,6 +37,7 @@ object PreferencesKeys {
     val WIDGET_HEIGHT = floatPreferencesKey(name = "widget_height")
     val WIDGET_WIDTH = floatPreferencesKey(name = "widget_width")
     val WIDGET_ID = intPreferencesKey(name = "widget_ID")
+    val WIDGETS_MIGRATED = booleanPreferencesKey(name = "widgets_migrated")
 
     //Theme
     val THEME = intPreferencesKey(name = "theme")
