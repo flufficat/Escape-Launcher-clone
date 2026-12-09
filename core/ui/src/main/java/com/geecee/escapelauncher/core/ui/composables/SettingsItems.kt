@@ -16,10 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -172,14 +174,14 @@ fun SettingsNavigationItem(
             } else {
                 if (diagonalArrow == true) { // Explicitly check for true
                     Icon(
-                        Icons.AutoMirrored.Default.KeyboardArrowRight,
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null, // Content description can be null for decorative icons
                         modifier = iconModifier.rotate(-45f),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 } else {
                     Icon(
-                        Icons.AutoMirrored.Default.KeyboardArrowRight,
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null, // Content description can be null for decorative icons
                         modifier = iconModifier,
                         tint = MaterialTheme.colorScheme.onSurface,
@@ -355,7 +357,7 @@ fun SettingsSwipeableButton(
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = deleteIconContentDescription,
                         tint = MaterialTheme.colorScheme.onError
                     )
@@ -413,9 +415,13 @@ fun SettingsSmallSpacer() {
 }
 
 @Composable
-fun NotDefaultLauncher(
+fun SettingsMessage(
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    icon: ImageVector,
+    iconContentDescription: String,
+    title: String,
+    message: String,
+    onClick: () -> Unit,
 ) {
     Card(
         modifier = modifier
@@ -436,8 +442,8 @@ fun NotDefaultLauncher(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Rounded.Home,
-                "Home",
+                icon,
+                iconContentDescription,
                 Modifier
                     .padding(3.dp)
                     .size(60.dp)
@@ -449,7 +455,7 @@ fun NotDefaultLauncher(
 
             Column {
                 AutoResizingText(
-                    text = stringResource(R.string.escape_not_default),
+                    text = title,
                     modifier = Modifier,
                     color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W600)
@@ -458,7 +464,7 @@ fun NotDefaultLauncher(
                 Spacer(Modifier.height(5.dp))
 
                 AutoResizingText(
-                    text = stringResource(R.string.exiting_apps_will_take_you_home),
+                    text = message,
                     modifier = Modifier,
                     color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.bodySmall,
@@ -471,11 +477,51 @@ fun NotDefaultLauncher(
     }
 }
 
+@Composable
+fun NotDefaultLauncher(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    SettingsMessage(
+        modifier = modifier,
+        onClick = onClick,
+        title = stringResource(R.string.escape_not_default),
+        message = stringResource(R.string.exiting_apps_will_take_you_home),
+        icon = Icons.Rounded.Home,
+        iconContentDescription = "Home"
+    )
+}
+
+@Composable
+fun NotificationPermission(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    SettingsMessage(
+        modifier = modifier,
+        onClick = onClick,
+        title = stringResource(R.string.notification_permission),
+        message = stringResource(R.string.notifications_description),
+        icon = Icons.Rounded.Notifications,
+        iconContentDescription = stringResource(R.string.notification_permission)
+    )
+}
+
 @Preview
 @Composable
 fun PrevNotDefaultLauncher() {
     EscapeThemePreview {
         NotDefaultLauncher(
+            onClick = {}
+        )
+    }
+}
+
+@Preview
+@Composable
+fun PrevNotificationPermission() {
+    EscapeThemePreview {
+        NotificationPermission (
             onClick = {}
         )
     }

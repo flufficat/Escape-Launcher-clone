@@ -1,5 +1,6 @@
 package com.geecee.escapelauncher.core.ui.composables
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -7,10 +8,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -37,9 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun OpenChallenge(
-    enabled: Boolean,
-    openApp: () -> Unit,
-    goBack: () -> Unit
+    enabled: Boolean, openApp: () -> Unit, goBack: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
 
@@ -47,6 +48,10 @@ fun OpenChallenge(
     var stepIndex by rememberSaveable { mutableIntStateOf(0) }
     var showText by rememberSaveable { mutableStateOf(true) }
     var nextScreen by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler {
+        goBack()
+    }
 
     LaunchedEffect(Unit) {
         if (nextScreen) return@LaunchedEffect
@@ -84,11 +89,9 @@ fun OpenChallenge(
             .background(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primaryFixed,
-                        MaterialTheme.colorScheme.secondaryFixed
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(0f, Float.POSITIVE_INFINITY)
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.secondaryContainer
+                    ), start = Offset(0f, 0f), end = Offset(0f, Float.POSITIVE_INFINITY)
                 )
             )
             .pointerInput(Unit) {},
@@ -106,8 +109,8 @@ fun OpenChallenge(
                     Text(
                         text = currentText,
                         modifier = Modifier.padding(32.dp),
-                        color = MaterialTheme.colorScheme.onPrimaryFixed,
-                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.headlineLarge,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -120,12 +123,13 @@ fun OpenChallenge(
                         goBack()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.onPrimaryFixed,
-                        contentColor = MaterialTheme.colorScheme.primaryFixed
-                    )
+                        containerColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        contentColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    modifier = Modifier.height(75.dp).aspectRatio(2f)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Go back"
                     )
                 }

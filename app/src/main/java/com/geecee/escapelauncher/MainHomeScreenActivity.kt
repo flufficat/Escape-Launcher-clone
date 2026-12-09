@@ -1,15 +1,11 @@
 package com.geecee.escapelauncher
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -35,7 +31,6 @@ import com.geecee.escapelauncher.core.analytics.AnalyticsProxy
 import com.geecee.escapelauncher.core.cloudmessaging.MessagingInitializer
 import com.geecee.escapelauncher.core.common.configureNavBar
 import com.geecee.escapelauncher.core.common.configureStatusBar
-import com.geecee.escapelauncher.core.common.hasPermission
 import com.geecee.escapelauncher.core.data.worker.ClearOldDataWorker
 import com.geecee.escapelauncher.core.navigation.AppNavKey
 import com.geecee.escapelauncher.core.navigation.NavEvent
@@ -44,6 +39,7 @@ import com.geecee.escapelauncher.core.theme.EscapeTheme
 import com.geecee.escapelauncher.core.theme.motion.enterTransition
 import com.geecee.escapelauncher.core.theme.motion.exitTransition
 import com.geecee.escapelauncher.feature.newwidgets.WidgetHostManager
+import com.geecee.escapelauncher.feature.newwidgets.options.WidgetOptions
 import com.geecee.escapelauncher.feature.onboarding.Onboarding
 import com.geecee.escapelauncher.feature.screentime.ScreenTimeViewModel
 import com.geecee.escapelauncher.feature.settings.devoptions.DevOptions
@@ -56,7 +52,6 @@ import com.geecee.escapelauncher.feature.settings.mainpage.MainSettingsPage
 import com.geecee.escapelauncher.feature.settings.openchallenges.OpenChallengeSettings
 import com.geecee.escapelauncher.feature.settings.privacypolicy.PrivacyPolicyDialog
 import com.geecee.escapelauncher.feature.settings.theme.ThemeOptions
-import com.geecee.escapelauncher.feature.newwidgets.options.WidgetOptions
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -66,7 +61,6 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainHomeScreenActivity : ComponentActivity() {
     private val globalViewModel: GlobalViewModel by viewModels()
-    private val mainPagerViewModel: MainPagerScreenViewModel by viewModels()
     private val screenTimeViewModel: ScreenTimeViewModel by viewModels()
 
     @Inject
@@ -77,11 +71,6 @@ class MainHomeScreenActivity : ComponentActivity() {
     lateinit var widgetHostManager: WidgetHostManager
     @Inject
     lateinit var navRouter: NavRouter
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ -> }
-    private var runtimePermissionsRequested = false
-
     private var activeBackStack: List<NavKey>? = null
 
     override fun onStart() {
@@ -155,11 +144,11 @@ class MainHomeScreenActivity : ComponentActivity() {
             when (activeBackStack?.lastOrNull()) {
                 null, AppNavKey.Onboarding -> return // Don't leave onboarding or navigate before composition
                 AppNavKey.Home -> {
-                    mainPagerViewModel.requestAnimatedGoToMainPage()
+                    navRouter.scrollToMainPage(animated = true)
                 }
                 else -> {
                     navRouter.navigateTo(AppNavKey.Home, true)
-                    mainPagerViewModel.snapToMainPage()
+                    navRouter.scrollToMainPage(animated = false)
                 }
             }
         }
@@ -167,9 +156,6 @@ class MainHomeScreenActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-
-        // The user may have changed the default launcher while we were in the background
-        mainPagerViewModel.updateLauncherStatus()
 
         // Check if we need to update screen time when coming back from an app
         lifecycleScope.launch(Dispatchers.IO) {
@@ -190,51 +176,6 @@ class MainHomeScreenActivity : ComponentActivity() {
             widgetHostManager.stopListening()
         } catch (e: Exception) {
             Log.e("Widgets", "Error stopping AppWidgetHost in onStop", e)
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-    }
-
-
-    /**
-     * Requests the optional runtime permissions (notifications, location for weather) in a single
-     * system dialogue. Only permissions that this build actually declares in its manifest are
-     * requested (the FOSS flavour declares neither), and the request is made at most once per
-     * process so the user isn't re-prompted every time they return to the home page.
-     */
-    private fun requestRuntimePermissionsOnce() {
-        if (runtimePermissionsRequested) return
-        runtimePermissionsRequested = true
-
-        val declaredPermissions = try {
-            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
-                )
-            } else {
-                @Suppress("DEPRECATION") // Replaced by the PackageInfoFlags overload above on API 33+
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            }
-            packageInfo.requestedPermissions.orEmpty().toSet()
-        } catch (e: PackageManager.NameNotFoundException) {
-            Log.e("Permissions", "Could not read own package info", e)
-            emptySet()
-        }
-
-        val wanted = buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            // Android 12+ ignores a FINE request that doesn't also include COARSE
-            add(Manifest.permission.ACCESS_COARSE_LOCATION)
-            add(Manifest.permission.ACCESS_FINE_LOCATION)
-        }.filter { it in declaredPermissions && !hasPermission(it) }
-
-        if (wanted.isNotEmpty()) {
-            permissionLauncher.launch(wanted.toTypedArray())
         }
     }
 
@@ -291,13 +232,7 @@ class MainHomeScreenActivity : ComponentActivity() {
                 ),
                 entryProvider = entryProvider {
                     entry<AppNavKey.Home> {
-                        LaunchedEffect(Unit) {
-                            requestRuntimePermissionsOnce()
-                        }
-
-                        MainPagerScreen(
-                            viewModel = mainPagerViewModel,
-                        )
+                        MainPagerScreen()
                     }
                     entry<AppNavKey.Onboarding> {
                         Onboarding()

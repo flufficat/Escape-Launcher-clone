@@ -7,8 +7,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -22,7 +20,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -106,34 +104,31 @@ fun AnimatedPillSearchBar(
     }
 
     Surface(
+        onClick = {
+            if (!isMorphed) {
+                isMorphed = true
+                scope.launch {
+                    delay(200.milliseconds)
+                    isMorphed = false
+                }
+            } else {
+                isMorphed = false
+            }
+
+            onExpandedChange(!isExpanded)
+        },
         shape = RoundedCornerShape(animatedRadius),
+        interactionSource = interactionSource,
         modifier = modifier
             .width(width)
-            .height(56.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = {
-                    if (!isMorphed) {
-                        isMorphed = true
-                        scope.launch {
-                            delay(200.milliseconds)
-                            isMorphed = false
-                        }
-                    } else {
-                        isMorphed = false
-                    }
-
-                    onExpandedChange(!isExpanded)
-                }
-            ),
+            .height(56.dp),
         color = MaterialTheme.colorScheme.secondary
     ) {
         Box(
             modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                imageVector = Icons.Rounded.Search,
                 contentDescription = "Search",
                 tint = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier
