@@ -46,7 +46,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class NewHomeScreenViewModel @Inject constructor(
+class HomeScreenViewModel @Inject constructor(
     appearanceRepository: AppearanceRepository,
     clockRepository: ClockRepository,
     launcherBehaviorRepository: LauncherBehaviorRepository,
@@ -118,6 +118,19 @@ class NewHomeScreenViewModel @Inject constructor(
             }
         }
     }
+
+    // Date
+    private fun currentDateText(): String =
+        SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date())
+
+    val dateText: StateFlow<String> = timeTicksFlow()
+        .map { currentDateText() }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = currentDateText()
+        )
 
     // Favorite Apps
     val favoriteApps: StateFlow<List<InstalledApp>> = getFavoriteAppsUseCase()

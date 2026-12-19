@@ -1,6 +1,5 @@
 package com.geecee.escapelauncher.feature.settings.mainpage
 
-import android.Manifest
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.os.Build
@@ -33,29 +32,26 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.geecee.escapelauncher.core.common.configureStatusBar
-import com.geecee.escapelauncher.core.common.hasLocationPermission
-import com.geecee.escapelauncher.core.common.hasNotificationPermission
-import com.geecee.escapelauncher.core.common.openAppSettings
-import com.geecee.escapelauncher.core.common.openNotificationSettings
 import com.geecee.escapelauncher.core.navigation.AppNavKey
 import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
 import com.geecee.escapelauncher.core.ui.composables.EscapeSubhead
 import com.geecee.escapelauncher.core.ui.composables.FooterBox
-import com.geecee.escapelauncher.core.ui.composables.NotDefaultLauncher
-import com.geecee.escapelauncher.core.ui.composables.NotificationPermission
-import com.geecee.escapelauncher.core.ui.composables.SettingsNavigationItem
-import com.geecee.escapelauncher.core.ui.composables.SettingsSingleChoiceSegmentedButtons
-import com.geecee.escapelauncher.core.ui.composables.SettingsSmallSpacer
-import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
-import com.geecee.escapelauncher.core.ui.composables.SettingsSwitch
+import com.geecee.escapelauncher.core.ui.composables.settings.NotDefaultLauncher
+import com.geecee.escapelauncher.core.ui.composables.settings.NotificationPermission
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsNavigationItem
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSingleChoiceSegmentedButtons
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSmallSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSwitch
+import com.geecee.escapelauncher.core.ui.utils.rememberLocationPermissionController
+import com.geecee.escapelauncher.core.ui.utils.rememberNotificationPermissionController
 import com.geecee.escapelauncher.feature.settings.weather.WeatherAppPicker
 
 /**
@@ -79,49 +75,21 @@ fun MainSettingsPage(
     val installedApps by mainSettingsPageViewModel.installedApps.collectAsState()
     val uiState by mainSettingsPageViewModel.uiState.collectAsState()
     var showWeatherAppPicker by remember { mutableStateOf(false) }
-    var isLocationGranted by remember { mutableStateOf(context.hasLocationPermission()) }
-    var isNotificationPermissionGranted by remember { mutableStateOf(context.hasNotificationPermission()) }
+    val locationPermissionController = rememberLocationPermissionController()
+    val notificationPermissionController = rememberNotificationPermissionController()
+    val isLocationGranted = locationPermissionController.isGranted
+    val isNotificationPermissionGranted = notificationPermissionController.isGranted
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 mainSettingsPageViewModel.updateLauncherStatus()
-                isLocationGranted = context.hasLocationPermission()
-                isNotificationPermissionGranted = context.hasNotificationPermission()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    val locationLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        val granted = result.values.any { it }
-        isLocationGranted = granted
-        if (!granted && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(
-                activity, Manifest.permission.ACCESS_COARSE_LOCATION
-            ) && !ActivityCompat.shouldShowRequestPermissionRationale(
-                activity, Manifest.permission.ACCESS_FINE_LOCATION
-            )
-        ) {
-            context.openAppSettings()
-        }
-    }
-
-    val notificationLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null &&
-            !ActivityCompat.shouldShowRequestPermissionRationale(
-                activity,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-        ) {
-            context.openNotificationSettings()
         }
     }
 
@@ -148,7 +116,7 @@ fun MainSettingsPage(
         ) {
             item(key = "header") {
                 EscapeHeader(
-                    goBack, stringResource(R.string.settings)
+                    goBack = goBack, title = stringResource(R.string.settings)
                 )
             }
 
@@ -169,19 +137,19 @@ fun MainSettingsPage(
                         exit = fadeOut()
                     ) {
                         NotificationPermission {
-                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            notificationPermissionController.requestOrOpenSettings()
                         }
                     }
                 }
             }
 
             //General
-            item(key = "general_subhead") { EscapeSubhead(stringResource(id = R.string.general)) }
+            item(key = "general_subhead") { EscapeSubhead(title = stringResource(id = R.string.general)) }
 
             item(key = "theme") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.theme),
-                    false,
+                    diagonalArrow = false,
                     isTopOfGroup = true,
                     onClick = { onNavigate(AppNavKey.Settings.Theme) })
             }
@@ -189,7 +157,7 @@ fun MainSettingsPage(
             item(key = "font") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.choose_font),
-                    false,
+                    diagonalArrow = false,
                     onClick = { onNavigate(AppNavKey.Settings.ChooseFont) })
             }
 
@@ -215,7 +183,7 @@ fun MainSettingsPage(
             }
 
             // Home options
-            item(key = "home_options_subhead") { EscapeSubhead(stringResource(R.string.home)) }
+            item(key = "home_options_subhead") { EscapeSubhead(title = stringResource(R.string.home)) }
 
             item(key = "show_clock") {
                 SettingsSwitch(
@@ -298,7 +266,7 @@ fun MainSettingsPage(
 
                             SettingsNavigationItem(
                                 label = stringResource(id = R.string.choose_weather_app),
-                                false,
+                                diagonalArrow = false,
                                 isBottomOfGroup = true,
                                 onClick = { showWeatherAppPicker = true })
                         }
@@ -313,12 +281,7 @@ fun MainSettingsPage(
                             isTopOfGroup = true,
                             isBottomOfGroup = true,
                             onClick = {
-                                locationLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                                        Manifest.permission.ACCESS_FINE_LOCATION
-                                    )
-                                )
+                                locationPermissionController.requestOrOpenSettings()
                             })
                     }
                 }
@@ -331,7 +294,7 @@ fun MainSettingsPage(
             item(key = "widget") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.widget),
-                    false,
+                    diagonalArrow = false,
                     isTopOfGroup = true,
                     isBottomOfGroup = true,
                     onClick = { onNavigate(AppNavKey.Settings.Widget) })
@@ -371,7 +334,7 @@ fun MainSettingsPage(
 
 
             //Alignment Options
-            item(key = "alignment_subhead") { EscapeSubhead(stringResource(R.string.alignments)) }
+            item(key = "alignment_subhead") { EscapeSubhead(title = stringResource(R.string.alignments)) }
 
             item(key = "home_alignment") {
                 val homeHorizontalOptions = listOf(
@@ -433,7 +396,7 @@ fun MainSettingsPage(
             }
 
             // Search settings
-            item(key = "search_subhead") { EscapeSubhead(stringResource(R.string.search)) }
+            item(key = "search_subhead") { EscapeSubhead(title = stringResource(R.string.search)) }
 
             item(key = "show_search_box") {
                 SettingsSwitch(
@@ -455,6 +418,16 @@ fun MainSettingsPage(
                     })
             }
 
+            item(key = "search_hidden_items") {
+                SettingsSwitch(
+                    label = stringResource(R.string.show_hidden_apps_in_search),
+                    checked = uiState.showHiddenAppsInSearch,
+                    onCheckedChange = {
+                        mainSettingsPageViewModel.setShowHiddenAppsInSearch(it)
+                    }
+                )
+            }
+
             item(key = "apps_list_auto_search") {
                 SettingsSwitch(
                     label = stringResource(id = R.string.apps_list_auto_search),
@@ -466,7 +439,7 @@ fun MainSettingsPage(
             }
 
             //Screen time
-            item(key = "screen_time_subhead") { EscapeSubhead(stringResource(R.string.screen_time)) }
+            item(key = "screen_time_subhead") { EscapeSubhead(title = stringResource(R.string.screen_time)) }
 
             item(key = "screen_time_app") {
                 SettingsSwitch(
@@ -491,13 +464,13 @@ fun MainSettingsPage(
             //Apps
             item(key = "apps_subhead") {
                 EscapeSubhead(
-                    stringResource(R.string.apps)
+                    title = stringResource(R.string.apps)
                 )
             }
 
             item(key = "manage_fav_apps") {
                 SettingsNavigationItem(
-                    stringResource(R.string.manage_favourite_apps),
+                    label = stringResource(R.string.manage_favourite_apps),
                     diagonalArrow = false,
                     isTopOfGroup = true,
                     onClick = {
@@ -508,25 +481,25 @@ fun MainSettingsPage(
             item(key = "manage_hidden_apps") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.manage_hidden_apps),
-                    false,
+                    diagonalArrow = false,
                     onClick = { onNavigate(AppNavKey.Settings.HiddenApps) })
             }
 
             item(key = "manage_open_challenges") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.manage_open_challenges),
-                    false,
+                    diagonalArrow = false,
                     isBottomOfGroup = true,
                     onClick = { onNavigate(AppNavKey.Settings.OpenChallenges) })
             }
 
             //Other
-            item(key = "other_subhead") { EscapeSubhead(stringResource(id = R.string.other)) }
+            item(key = "other_subhead") { EscapeSubhead(title = stringResource(id = R.string.other)) }
 
             item(key = "make_default_launcher") {
                 SettingsNavigationItem(
                     label = stringResource(id = R.string.make_default_launcher),
-                    true,
+                    diagonalArrow = true,
                     isTopOfGroup = true,
                     onClick = {
                         val intent = mainSettingsPageViewModel.getPromptDefaultLauncherIntent()
@@ -557,7 +530,7 @@ fun MainSettingsPage(
                 item(key = "privacy_policy") {
                     SettingsNavigationItem(
                         label = stringResource(id = R.string.read_privacy_policy),
-                        false,
+                        diagonalArrow = false,
                         isBottomOfGroup = true,
                         onClick = { onNavigate(AppNavKey.Settings.PrivacyPolicy) })
                 }
@@ -567,7 +540,7 @@ fun MainSettingsPage(
 
             item(key = "footer") {
                 FooterBox(
-                    mainSettingsPageViewModel.appConfiguration.appName + " " + mainSettingsPageViewModel.appConfiguration.appVersion,
+                    text = mainSettingsPageViewModel.appConfiguration.appName + " " + mainSettingsPageViewModel.appConfiguration.appVersion,
                     secondText = mainSettingsPageViewModel.appConfiguration.appFlavour,
                     onSponsorClick = {
                         val url = "https://github.com/sponsors/GeorgeClensy"

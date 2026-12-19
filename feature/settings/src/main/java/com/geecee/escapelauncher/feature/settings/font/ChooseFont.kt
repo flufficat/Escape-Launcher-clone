@@ -23,8 +23,8 @@ import com.geecee.escapelauncher.core.theme.ThemeViewModel
 import com.geecee.escapelauncher.core.theme.type.getFontFamily
 import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
-import com.geecee.escapelauncher.core.ui.composables.SettingsButton
-import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsButton
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSpacer
 
 
 /**
@@ -70,7 +70,7 @@ fun ChooseFont(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            item { EscapeHeader(goBack, stringResource(R.string.font)) }
+            item { EscapeHeader(goBack = goBack, title = stringResource(R.string.font)) }
 
             itemsIndexed(fontNames) { index, fontName ->
                 SettingsButton(

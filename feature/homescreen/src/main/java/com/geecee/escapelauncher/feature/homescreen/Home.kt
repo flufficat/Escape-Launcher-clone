@@ -1,6 +1,5 @@
 package com.geecee.escapelauncher.feature.homescreen
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.provider.AlarmClock
 import android.util.Log
@@ -15,6 +14,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,9 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -51,12 +51,6 @@ import com.geecee.escapelauncher.core.ui.composables.FirstTimeHelp
 import com.geecee.escapelauncher.core.ui.composables.GlanceWidget
 import com.geecee.escapelauncher.core.ui.composables.HomeScreenItem
 import com.geecee.escapelauncher.core.ui.utils.doHapticFeedBack
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun HomeScreen(
@@ -65,7 +59,7 @@ fun HomeScreen(
     widget: @Composable () -> Unit = {},
     onAppClick: (app: InstalledApp) -> Unit = {},
     onAppLongClick: (app: InstalledApp) -> Unit = {},
-    homeViewModel: NewHomeScreenViewModel = hiltViewModel(),
+    homeViewModel: HomeScreenViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -109,9 +103,7 @@ fun HomeScreen(
 
                     if (totalDrag > 150f) {
                         try {
-                            @SuppressLint("WrongConstant") val service =
-                                context.getSystemService("statusbar")
-
+                            val service = context.getSystemService("statusbar")
                             val statusBarManager = Class.forName("android.app.StatusBarManager")
                             val expand = statusBarManager.getMethod("expandNotificationsPanel")
                             expand.invoke(service)
@@ -141,7 +133,8 @@ fun HomeScreen(
         ) {
             //Top padding
             item {
-                Spacer(Modifier.height(90.dp))
+                val statusBarHeight = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+                Spacer(modifier = Modifier.height(statusBarHeight))
             }
 
             //Clock
@@ -174,24 +167,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (showDate) {
-                        val dateFormat =
-                            remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
-                        var dateText by remember { mutableStateOf(dateFormat.format(Date())) }
-
-                        LaunchedEffect(Unit) {
-                            while (true) {
-                                val calendar = Calendar.getInstance()
-                                val now = calendar.timeInMillis
-                                calendar.add(Calendar.DAY_OF_YEAR, 1)
-                                calendar.set(Calendar.HOUR_OF_DAY, 0)
-                                calendar.set(Calendar.MINUTE, 0)
-                                calendar.set(Calendar.SECOND, 0)
-                                calendar.set(Calendar.MILLISECOND, 0)
-                                val delayMillis = calendar.timeInMillis - now
-                                delay(delayMillis.milliseconds)
-                                dateText = dateFormat.format(Date())
-                            }
-                        }
+                        val dateText by homeViewModel.dateText.collectAsState()
 
                         GlanceWidget(
                             text = dateText,
@@ -230,10 +206,6 @@ fun HomeScreen(
 
                     glanceWidgets()
                 }
-            }
-
-            item {
-                Spacer(Modifier.height(10.dp))
             }
 
             //Widgets
@@ -285,8 +257,11 @@ fun HomeScreen(
                 }
             }
 
+            //Bottom Padding
             item {
-                Spacer(Modifier.height(90.dp))
+                // We use the status bar height so its equal to the top and the stuff is exactly in the middle
+                val statusBarHeight = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+                Spacer(modifier = Modifier.height(statusBarHeight))
             }
         }
     }

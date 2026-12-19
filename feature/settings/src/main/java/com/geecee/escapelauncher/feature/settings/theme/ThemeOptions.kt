@@ -1,6 +1,5 @@
 package com.geecee.escapelauncher.feature.settings.theme
 
-import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -39,10 +38,10 @@ import com.geecee.escapelauncher.core.theme.colours.resolveColorScheme
 import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
 import com.geecee.escapelauncher.core.ui.composables.EscapeSubhead
-import com.geecee.escapelauncher.core.ui.composables.SettingsNavigationItem
-import com.geecee.escapelauncher.core.ui.composables.SettingsSingleChoiceSegmentedButtons
-import com.geecee.escapelauncher.core.ui.composables.SettingsSmallSpacer
-import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsNavigationItem
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSingleChoiceSegmentedButtons
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSmallSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSpacer
 import com.geecee.escapelauncher.core.ui.utils.toAndroidColor
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -53,7 +52,6 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * @param goBack When back button is pressed
  */
-@SuppressLint("MissingPermission")
 @Composable
 fun ThemeOptions(
     goBack: () -> Unit, themeViewModel: ThemeViewModel = hiltViewModel()
@@ -130,11 +128,11 @@ fun ThemeOptions(
         ) {
 
             item(key = "header") {
-                EscapeHeader(goBack, stringResource(R.string.theme))
+                EscapeHeader(goBack = goBack, title = stringResource(R.string.theme))
             }
 
             item(key = "background_header") {
-                EscapeSubhead(stringResource(R.string.background))
+                EscapeSubhead(title = stringResource(R.string.background))
             }
 
             item(key = "background_segmented_button") {
@@ -149,12 +147,6 @@ fun ThemeOptions(
                     options = backgroundOptions,
                     selectedIndex = backgroundSelectedIndex,
                     onSelectedIndexChange = { index ->
-                        @Suppress(
-                            "UnnecessaryVariable",
-                            "RedundantSuppression"
-                        ) // This is created so we can get the value before it changes, for some reason Android Studio flags it.
-                        val preChangeIndex = backgroundSelectedIndex
-
                         when (index) {
                             0 -> themeViewModel.setBackgroundMode(
                                 showWallpaper = false, blackBackground = false
@@ -167,7 +159,7 @@ fun ThemeOptions(
                             )  // Wallpaper
                         }
 
-                        if (index != preChangeIndex) { // This is just so if you tap wallpaper when on wallpaper and change the theme, it doesn't get set back to wallpaper theme for example
+                        if (index != backgroundSelectedIndex) { // This is just so if you tap wallpaper when on wallpaper and change the theme, it doesn't get set back to wallpaper theme for example
                             modeChanged.value = true
                         }
                     },
@@ -196,7 +188,7 @@ fun ThemeOptions(
             }
 
             item(key = "colours_header") {
-                EscapeSubhead(stringResource(R.string.colours))
+                EscapeSubhead(title = stringResource(R.string.colours))
             }
 
             item(key = "nightmode_segmented_button") {
